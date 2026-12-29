@@ -1363,7 +1363,7 @@ var grpLast={totalsg:'totals',setup:'roster',care:'guide'};
 function grpOf(t){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===t;}))return g;} return null;}
 var blk='', pv=null, tq='';
 var loaded={roster:false,awards:false,config:false,imp:false}, slow=false, ready=false;
-var APP_VER='2026-12-29 v87', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
+var APP_VER='2026-12-29 v88', PST={ok:null,err:'',keep:null}, NOCOPY=false, UPD=null;
 var draft={rjoin:'',roster:'',rblk:null,link:null,form:null,csv:'',period:'',subj:undefined};
 var busy=false, usedraft='', useBusy=false, userw=false, lastAw={};
 
@@ -2007,7 +2007,7 @@ function exportStudents(pub,quiet){
       save('student-data.zip',blob);
     });
   }).catch(function(e){
-    var m=(e&&e.message)||'', c=(e&&e.code)||''; if(quiet)apFail=Date.now();
+    var m=(e&&e.message)||'', c=(e&&e.code)||''; if(quiet){apFail=Date.now(); apErr=String(c||m||'error').replace(/^auth\//,'').slice(0,60); apErrAt=apFail; busy=false; render(); return;}
     if(m==='nosec')toast('Could not save the lookup key ('+(c||'error')+'), so nothing was published. Check the connection and sign-in, then try again.');
     else if(m==='nopub')toast('Publishing is not set up yet. Add the public Firebase project values first.');
     else if(m==='wrongacct')toast('Sign in with '+FB_EMAIL+' to publish.');
@@ -2035,7 +2035,7 @@ function exportCodes(){
 function loaderHtml(){
   if(/PASTE/.test(PUB_CONFIG.apiKey+PUB_CONFIG.projectId))return lookupHtml();
   var P=JSON.stringify({apiKey:PUB_CONFIG.apiKey,projectId:PUB_CONFIG.projectId}), F=JSON.stringify(lookupHtml()).replace(/<\//g,'<\\/');
-  return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Insinya</title>'+
+  return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Insinya</title><link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAACG0lEQVRYhe2XS2sTURiGn+90TNowEwiaCNYLbpQqpRpwEYqQrRs3JUSJLu3GH+AfULxs/QelGMuIC8FNoJCNCy20seqiSkWK4KVqNdNaYy7HRdOkUpGZTJp0kXc1M2fme5/DvDPnfMJWJZOGNRjLaPRFEUaAGKDwpxrwGSgIOlt8/+Ue+Xxlc1A2D8zL6SHRtQfACZ+G/5fmFcKYM2kvNADq5k+AyI6aN7UCJJxJe0FIJg3rYPT5js98u144JU4b1qHoJbR3cyuoMffUCCj56/qSo9DaVYnhcFBnDDRpr+YA186sM7S3zOiBRp64OzvAjach1zU0klZAvBUAQSPNDDO9FODmM/fmdcUVsK8VgG2VYmWOhqteH4sZfr7zr+vCo8VA4zx1vMTtmZDbDAAoo1VzgDcrBndmBvyU8P2X862uA7T8Ch6/DVDynLk2AET6NUfCVWIhzWGryvdfisUffZ0DuD66xnC0wrHIxvQLy4YvAM8ZuDptMp4zWzb0DdBu9QB6AD2AXQFQ66J/TQHLXQT4aACzwDk3d5sBzcPzRfqN5pbn1tlVVsuK8ZzJu6LnNWHOQMsUol0B/CwLV3LWP8c+rHmPk2i5v9GYDEYLCCc9V/CneadEXJHPVxDG6u1SZyR8Q6kUtl1VAPVGMQG87ID9PKISzsTUa7Z2xwCkUn3hoM5o5AJwCtjfpvb8EzAnWrLF3zqLbTc2c38ACl2brZqZmHgAAAAASUVORK5CYII="><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 112 112%22%3E%3Crect width=%22112%22 height=%22112%22 rx=%2226%22 fill=%22%230D5C55%22/%3E%3Cg fill=%22%23F5C542%22 transform=%22translate(37.95 13.25) scale(0.95)%22%3E%3Cpath d=%22M5 37.5 L20 35.5 V82.5 H27 V86 H4 V82.5 H11 V40.5 H5 Z%22/%3E%3Crect x=%2213.2%22 y=%224%22 width=%224%22 height=%2228%22 rx=%221%22/%3E%3Cpath d=%22M17.2 4 H34 L28 11 L34 18 H17.2 Z%22/%3E%3C/g%3E%3C/svg%3E"><link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAABmJLR0QA/wD/AP+gvaeTAAAEkElEQVR4nO3cT4iUdRzH8eeZmZ1xZnyezfyTS+6MsB0UZTEkEIogD4kGgYe9xObB6Bh06hBdQ+giFoJehIq6BR3E6NAlQyIhW4KUSC+bq7FG0bPrTjvz/KaDFubuR8Z5fuNv9ve8X7dhHh6+z8N7Zp7f7sMTRtNTAbCagusBMLyIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIA1LJ9QAONCLz2mSrVuoGQWCC4PxsaVvcnRhNrez80m+lT69UrOzKuTzGcfyFhWefbP/38tWdwcx86ektnex7nk2K712sZt/PkMjjz8pY/X9fEoUwKBe72Xe7sBwe+SKav+3PKfXnSNxqm/Dol9Hl34uuB7GJOOx453zt619HXE9hGXFY8MH31Q9/Wud6CvuII6uz1yrHvqu5nmIgiCOTmfnSG1+tNxYuZ4cRcfRvNilOn4uWLCyBhxRx9Mm/hetKPh/b4Hi5cF2JOPrRagc3Fv0/df4f4SBEle4nL/21uWZcDzJYxNGnRmQ+PphUvf7fFHH0b8+Wzon9SSF0PcfAEEcmL08sv/XMbddTDApxZPXm3qUju/52PcVAEIcF7z63+Py2dg8brjHEYcFIoXvmQLLjcd/+Vkocdqwvdz86lHi2uCUOa/xb3Hp0KBlcT4qpsbAkLYTB0d2tkz94cm8HcQRBEJyaqV6Y41Tcj58VSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBKY9xmO79t4umXt00bk0e4/j8avnel1f/LP54y/MnbfQnjKanXM/gwNa6qfzbw9xC2LZx67l/cnrL9c0cPHolO84RJOKARByQcnrNsdLWumlGpjGaXk8KF+Z8e4p5f3IXR7kYjNVNM06bcdqMTSNOt8dm4rG0PnL3McTvX6oSxx0+xzFaMc3YbI9NI06b8d0gxiPj8VO87PIqjp0b01d2tJqjphmnjchUS54+k/xR8SqOyU2d1ydbrqfwB6sVSMQBiTggeXXNcfZa+dsbG1Z9a9emzpkDySOfaG3zKo7FdrjYXn2dunEd35EPjVMGiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIAxJxQCIOSMQBiTggEQck4oBEHJCIA1LJ9QDWnH5xYUPFqHfjcrfH/Rx+annP5s4DNnj7m/ovfxQffsC1x5849o21n6jJOHo3HqXjUfqADeKRXjtb6/hZgUQckIgDkj/XHJ/9XIl6vurM4tZSXj5RYTQ95XoGDKm8fAjQB+KARByQiAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4IBEHJOKA9A8OLsObvURpTgAAAABJRU5ErkJggg=="><meta name="theme-color" content="#0F5C55">'+
     '<style>body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#EDEAE2;color:#16202E}p{max-width:460px;margin:48px auto;padding:0 16px}@media (prefers-color-scheme:dark){body{background:#0E1318;color:#E6EBF0}}</style></head>\n'+
     '<body><p id="ld">Loading\u2026</p>\n<script>/*CLASS-STATUS-LOADER v2*/\n(function(){var P='+P+', done=false;\n'+
     /* a full copy of the page travels inside this file, so it always opens; the newest published page is used when it can be read */
@@ -3092,7 +3092,9 @@ function pubList(){
 }
 function pubStatusLine(){
   var n=pubChanges();
-  return '<p class="mute" style="margin:8px 0"><b>'+(config.pub?'Last published: '+esc(fmt(config.pub))+'.':'Not published from this page yet.')+'</b>'+(config.pub?' '+n+(pubMore()?'+':'')+' change'+(n===1?'':'s')+' since then.':'')+'</p>';
+  var aps=apStatus();
+  return '<p class="mute" style="margin:8px 0"><b>'+(config.pub?'Last published: '+esc(fmt(config.pub))+'.':'Not published from this page yet.')+'</b>'+(config.pub?' '+n+(pubMore()?'+':'')+' change'+(n===1?'':'s')+' since then.':'')+'</p>'+
+    (aps?'<p class="mute" id="apstat" style="margin:0 0 8px'+(apErr&&Date.now()-apErrAt<600000?';color:var(--bad)':'')+'">'+esc(aps)+'</p>':'');
 }
 
 /* ---------- roll call: calling names one by one ---------- */
@@ -7124,10 +7126,30 @@ function pubSilent(){
   try{var app; try{app=firebase.app('pub');}catch(e){app=firebase.initializeApp(PUB_CONFIG,'pub');}
     var un=app.auth().onAuthStateChanged(function(u){un(); if(u&&String(u.email||'').toLowerCase()===String(FB_EMAIL).toLowerCase()){pubApp=app; render();}});}catch(e){}
 }
+/* v88: due = 2 minutes after the first change not yet published. Checked every 15 seconds, at each redraw, and when the
+   tab comes back to the front, because a browser slows or stops timers in tabs that are out of sight. */
+var apDue=0, apErr='', apErrAt=0, apLast=0;
 function autoPubTick(){
-  if(!apOn()||!pubReady()||!pubApp||busy||navigator.onLine===false||apT)return;
-  if(Date.now()-apFail<600000||!pubChanges())return;
-  apT=setTimeout(function(){apT=null; if(apOn()&&pubApp&&!busy&&pubChanges()&&navigator.onLine!==false)exportStudents(true,true);},120000);
+  if(!apOn()||!pubReady()||!pubApp||busy){apT=apDue||null; return;}
+  if(!pubChanges()){apDue=0; apT=null; return;}
+  if(!apDue)apDue=Date.now()+120000;
+  apT=apDue;
+  if(navigator.onLine===false||Date.now()-apFail<600000||Date.now()<apDue)return;
+  apDue=0; apT=null; exportStudents(true,true);
+}
+setInterval(function(){autoPubTick(); var e=document.getElementById('apstat'); if(e){var t=apStatus(); if(t&&e.textContent!==t)e.textContent=t;}},15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)autoPubTick();});
+addEventListener('focus',function(){autoPubTick();});
+addEventListener('online',function(){autoPubTick();});
+/* what publishing by itself is doing, in words, for the Cards & lookup screen */
+function apStatus(){
+  if(!apOn()||!pubReady())return '';
+  if(!pubApp)return 'Publishing by itself starts after you tap Publish to students once on this device.';
+  if(apErr&&Date.now()-apErrAt<600000)return 'Publishing by itself could not finish at '+fmt(apErrAt)+' ('+apErr+'). It tries again at '+fmt(apErrAt+600000)+', or tap Publish to students now.';
+  if(busy)return 'Publishing\u2026';
+  if(pubChanges()&&apDue){var m=Math.max(0,Math.ceil((apDue-Date.now())/60000)); return navigator.onLine===false?'Publishing by itself waits for the internet.':'Publishing by itself '+(m<=0?'now':'in about '+m+' minute'+(m===1?'':'s'))+', while this page stays open.';}
+  if(apLast)return 'Published by itself at '+fmt(apLast)+'.';
+  return '';
 }
 
 /* ---------- fix tab: data check and manual class participation ---------- */
@@ -8325,7 +8347,7 @@ function pubWrite(o,salt,at,quiet){
   b.set(col.doc('manifest'),{j:JSON.stringify({v:LK_V,n:o.ns,it:LK_IT,salt:salt,at:at,sch:String(schName()).slice(0,160)})});
   for(k=0;k<o.shards.length;k++){js=JSON.stringify(o.shards[k]); if(js.length>900000)throw new Error('big'); b.set(col.doc('d'+k),{j:js});}
   for(k=o.ns;k<32;k++)b.delete(col.doc('d'+k));
-  return b.commit().then(function(){pubPage(col);}).then(function(){logEv('publish',(quiet?'Published to students by itself (':'Published to students (')+o.shards.length+' data files)'); cfgSet({pub:at}).catch(function(){}); if(!quiet)toast('Published. Students can now see the latest points.');});
+  return b.commit().then(function(){pubPage(col);}).then(function(){if(quiet){apErr=''; apLast=Date.now();} else {apErr=''; apFail=0;} logEv('publish',(quiet?'Published to students by itself (':'Published to students (')+o.shards.length+' data files)'); cfgSet({pub:at}).catch(function(){}); if(!quiet)toast('Published. Students can now see the latest points.');});
 }
 var authScreen=false;
 /* Documents are saved as one JSON text field, so any data this app produces is accepted as is. */
