@@ -1,5 +1,7 @@
-/* Stamp Points admin: lets admin.html open without signal. Upload this file next to admin.html. */
-var CACHE='stamp-admin-v76';
+/* Insinya service worker: lets admin.html open without signal. Upload this file next to admin.html.
+   Copyright (C) 2026 Ryan Greg. Free software under the GNU AGPL v3 or later (SPDX: AGPL-3.0-or-later).
+   Source code: https://github.com/insinya/insinya */
+var CACHE='stamp-admin-v87';
 var FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 var LIBS=[
  'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
