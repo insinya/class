@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Insinya live check</title>
+<style>
+  :root{--ink:#1d2b24;--mute:#5d6b63;--line:#d9e0db;--bg:#f6f8f6;--card:#fff;--ok:#1f7a4a;--okbg:#e7f4ec;--bad:#b3261e;--badbg:#fbe9e7;--wait:#8a6d00;--waitbg:#fdf6dc;--acc:#155e44}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  main{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  h2{font-size:18px;margin:0 0 4px}
+  p{margin:6px 0}
+  .mute{color:var(--mute)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+  .step{display:flex;gap:10px;align-items:baseline}
+  .step b.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+  button{font:inherit;border:0;border-radius:8px;padding:10px 16px;background:var(--acc);color:#fff;cursor:pointer;margin-top:10px}
+  button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+  button:disabled{opacity:.45;cursor:default}
+  button:focus-visible{outline:3px solid #8fc7ad;outline-offset:2px}
+  ul.res{list-style:none;padding:0;margin:10px 0 0}
+  ul.res li{display:flex;gap:10px;padding:7px 10px;border-radius:8px;margin-top:4px;background:var(--waitbg)}
+  ul.res li.ok{background:var(--okbg)}
+  ul.res li.bad{background:var(--badbg)}
+  ul.res li .m{flex:none;width:18px;font-weight:700}
+  ul.res li.ok .m{color:var(--ok)} ul.res li.bad .m{color:var(--bad)} ul.res li.wait .m{color:var(--wait)}
+  ul.res li small{display:block;color:var(--mute)}
+  #sum{font-weight:600}
+  #sum.ok{color:var(--ok)} #sum.bad{color:var(--bad)}
+  textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,Consolas,monospace;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Insinya live check</h1>
+  <p class="mute">Checks your real Firebase projects from this browser: who can read and change what, and that saves from two devices are merged. It only writes small test documents, named <code>livecheck</code> or <code>__probe</code>, and deletes them. Your students' data is read, never changed.</p>
+  <p id="cfg" class="mute"></p>
+
+  <div class="card">
+    <div class="step"><b class="n">1</b><div><h2>As a visitor (not signed in)</h2><p class="mute">Runs by itself.</p></div></div>
+    <ul class="res" id="r1"></ul>
+  </div>
+
+  <div class="card">
+    <div class="step"><b class="n">2</b><div><h2>As the teacher: your class data</h2><p class="mute">Sign in with your teacher account (<span class="tem"></span>). Includes a live two-device test.</p></div></div>
+    <button id="b2" disabled>Sign in as the teacher</button>
+    <ul class="res" id="r2"></ul>
+  </div>
+
+  <div class="card">
+    <div class="step"><b class="n">3</b><div><h2>As the teacher: the students' page</h2><p class="mute">The students' page lives in a second Firebase project, so it asks you to sign in once more, with the same teacher account.</p></div></div>
+    <button id="b3" disabled>Sign in to the students' page project</button>
+    <ul class="res" id="r3"></ul>
+  </div>
+
+  <div class="card">
+    <div class="step"><b class="n">4</b><div><h2>As someone else with a Google account</h2><p class="mute">This is what a student could try. Pick a <b>different</b> Google account (any personal one), not your teacher account. It signs in to both projects, one after the other.</p></div></div>
+    <button id="b4" disabled>Sign in with another Google account</button>
+    <button id="b4b" class="ghost" disabled>Then: the students' page project</button>
+    <ul class="res" id="r4"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Result</h2>
+    <p id="sum" class="mute">Waiting for the steps above.</p>
+    <button id="copy" class="ghost">Copy the results</button>
+    <textarea id="out" readonly aria-label="Results as text"></textarea>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+'use strict';
+var CLASS=null, PUB=null, EMAIL='', RUN='lc'+Date.now().toString(36), LOG=[], counts={ok:0,bad:0,wait:0};
+var $=function(id){return document.getElementById(id);};
+
+function line(list,text,state,detail){
+  var li=document.createElement('li'); li.className=state;
+  li.innerHTML='<span class="m">'+(state==='ok'?'\u2713':state==='bad'?'\u2717':'\u2026')+'</span><span></span>';
+  li.lastChild.textContent=text; if(detail){var s=document.createElement('small'); s.textContent=detail; li.lastChild.appendChild(s);}
+  $(list).appendChild(li); counts[state]++; LOG.push((state==='ok'?'PASS ':state==='bad'?'FAIL ':'NOTE ')+'['+list.slice(1)+'] '+text+(detail?' \u2014 '+detail:'')); summary();
+}
+function summary(){
+  var s=$('sum'); s.className=counts.bad?'bad':(counts.ok?'ok':'mute');
+  s.textContent=counts.bad?counts.bad+' problem'+(counts.bad===1?'':'s')+' found, '+counts.ok+' checks passed.':counts.ok+' checks passed'+(counts.wait?', '+counts.wait+' to look at':'')+', no problems so far.';
+  $('out').value='Insinya live check '+new Date().toISOString()+' \u00b7 '+location.host+location.pathname+'\n'+LOG.join('\n');
+}
+function within(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){var e=new Error('timeout'); e.code='timeout'; rej(e);},ms||15000);})]);}
+/* an action that must be refused; if it goes through, undo it and report */
+function mustFail(list,text,run,undo){
+  return within(run()).then(function(){line(list,text,'bad','It was ALLOWED. The security rules in this project are not the ones Insinya gives you.'); if(undo)return undo().catch(function(){});},
+    function(e){var c=e&&e.code||'';
+      if(c==='permission-denied'||/permission/i.test(c))line(list,text,'ok','refused');
+      else line(list,text,'wait','could not tell: '+(c||e.message||'error')+'. Check the internet connection and run again.');});
+}
+function mustWork(list,text,run){
+  return within(run()).then(function(v){line(list,text,'ok',typeof v==='string'?v:''); return v;},function(e){line(list,text,'bad','refused or failed: '+((e&&e.code)||e.message||'error')); throw e;});
+}
+function app(name,cfg){var a; try{a=firebase.app(name);}catch(e){a=firebase.initializeApp(cfg,name);} return a;}
+function signIn(a,hint){
+  var p=new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+  return a.auth().setPersistence(firebase.auth.Auth.Persistence.NONE).then(function(){return a.auth().signInWithPopup(p);});
+}
+function lc(s){return String(s||'').toLowerCase();}
+
+/* ---- read the two projects and the teacher's email from this folder's admin.html */
+fetch('admin.html',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('admin.html not found next to this page'); return r.text();}).then(function(t){
+  var g=function(n){var m=new RegExp('var '+n+'=(\\{[^}]*\\})').exec(t); return m?Function('return '+m[1])():null;};
+  CLASS=g('FB_CONFIG'); PUB=g('PUB_CONFIG'); var m=/var FB_EMAIL='([^']*)'/.exec(t); EMAIL=m?m[1]:'';
+  var v=/var APP_VER='([^']*)'/.exec(t);
+  if(!CLASS||!PUB||/PASTE/.test(CLASS.projectId+PUB.projectId))throw new Error('This admin.html has no Firebase projects filled in.');
+  $('cfg').textContent='App '+(v?v[1]:'')+' \u00b7 class data: '+CLASS.projectId+' \u00b7 students\u2019 page: '+PUB.projectId;
+  Array.prototype.forEach.call(document.querySelectorAll('.tem'),function(e){e.textContent=EMAIL||'the one in your app';});
+  return step1();
+}).catch(function(e){line('r1','Could not start: '+e.message,'bad');});
+
+/* ---- 1 visitor */
+function step1(){
+  var c=app('lc-v1',CLASS).firestore(), p=app('lc-v2',PUB).firestore();
+  return Promise.resolve()
+  .then(function(){return mustFail('r1','Class data: read the class list',function(){return c.collection('roster').limit(1).get();});})
+  .then(function(){return mustFail('r1','Class data: read the scores',function(){return c.collection('gbs').limit(1).get();});})
+  .then(function(){return mustFail('r1','Class data: write a score',function(){return c.collection('gbs').doc('__probe').set({s:{x:10}});},function(){return c.collection('gbs').doc('__probe').delete();});})
+  .then(function(){return mustWork('r1','Students\u2019 page: read the published data',function(){return p.collection('pub').doc('manifest').get().then(function(d){return d.exists?'published '+(d.data().at?new Date(d.data().at).toLocaleString():''):'nothing published yet';});}).catch(function(){});})
+  .then(function(){return mustFail('r1','Students\u2019 page: change the published data',function(){return p.collection('pub').doc('__probe').set({j:'{"forged":true}'});},function(){return p.collection('pub').doc('__probe').delete();});})
+  .then(function(){return mustFail('r1','Students\u2019 page project: read anything else',function(){return p.collection('help').limit(1).get();});})
+  .then(function(){return mustFail('r1','Help inbox: send a message without signing in',function(){return p.collection('help').doc('__probe').set({uid:'x',email:'x@example.com',name:'x',school:'x',cat:'q',text:'x',at:1,from:'t',v:'x',dev:'x',hasImg:false});},function(){return p.collection('help').doc('__probe').delete();});})
+  .then(function(){$('b2').disabled=false; $('b3').disabled=false; $('b4').disabled=false;});
+}
+
+/* ---- 2 teacher, class data, two devices */
+$('b2').onclick=function(){
+  $('b2').disabled=true; var A=app('lc-a',CLASS), B=app('lc-b',CLASS), cred=null;
+  signIn(A).then(function(r){
+    cred=r.credential;
+    if(EMAIL&&lc(r.user.email)!==lc(EMAIL)){line('r2','Signed in as '+r.user.email+', not the teacher account. Sign in again with '+EMAIL+'.','bad'); $('b2').disabled=false; throw 'stop';}
+    line('r2','Signed in as the teacher','ok',r.user.email+(r.user.emailVerified?'':' (Google says this email is NOT verified)'));
+    return B.auth().setPersistence(firebase.auth.Auth.Persistence.NONE).then(function(){return B.auth().signInWithCredential(cred);});
+  }).then(function(){
+    var a=A.firestore(), b=B.firestore();
+    return mustWork('r2','Read your class list',function(){return a.collection('roster').get().then(function(s){return s.size+' students';});})
+    .then(function(){return mustWork('r2','Read your scores and exams',function(){return a.collection('gbi').get().then(function(s){return s.size+' quizzes and exams';});});})
+    .then(function(){var t0=0; return mustWork('r2','Save, read back and delete a test document',function(){
+        var d=a.collection('livecheck').doc(RUN); t0=performance.now();
+        return d.set({s:{s01:1,s02:2},at:Date.now()}).then(function(){var ms=Math.round(performance.now()-t0); return d.get({source:'server'}).then(function(x){if(!x.exists||x.data().s.s02!==2)throw new Error('read back wrong'); return 'one save took '+ms+' ms';});});});})
+    .then(function(){
+      /* device A goes offline and changes s01; device B, online, adds s03 and changes s02; A comes back */
+      var da=a.collection('livecheck').doc(RUN), db_=b.collection('livecheck').doc(RUN);
+      return mustWork('r2','Two devices at once (one offline): every change is kept',function(){
+        var pend;
+        return a.disableNetwork().then(function(){
+          pend=da.set({s:{s01:5}},{merge:true});
+          return db_.set({s:{s03:3}},{merge:true});
+        }).then(function(){return db_.set({s:{s02:9}},{merge:true});})
+        .then(function(){return a.enableNetwork();}).then(function(){return a.waitForPendingWrites();}).then(function(){return pend;})
+        .then(function(){return db_.get({source:'server'});}).then(function(x){var s=x.data().s;
+          if(s.s01!==5||s.s02!==9||s.s03!==3)throw new Error('got '+JSON.stringify(s)+', expected s01:5 s02:9 s03:3');
+          return 'the offline device\u2019s change and both online changes are all on the server';});
+      });
+    })
+    .then(function(){return mustWork('r2','Clean up the test document',function(){return a.collection('livecheck').doc(RUN).delete().then(function(){return '';});});});
+  }).catch(function(e){if(e!=='stop'&&!(e&&e.code==='auth/popup-closed-by-user'))line('r2','Stopped: '+((e&&e.code)||e.message||e),'bad'); $('b2').disabled=false;});
+};
+
+/* ---- 3 teacher, students' page project */
+$('b3').onclick=function(){
+  $('b3').disabled=true; var P=app('lc-p',PUB);
+  signIn(P).then(function(r){
+    if(EMAIL&&lc(r.user.email)!==lc(EMAIL)){line('r3','Signed in as '+r.user.email+', not the teacher account.','bad'); $('b3').disabled=false; throw 'stop';}
+    line('r3','Signed in as the teacher','ok',r.user.email);
+    var p=P.firestore(), d=p.collection('pub').doc('__livecheck');
+    return mustWork('r3','Publish a test document and delete it (what "Publish to students" does)',function(){return d.set({j:'{}',at:Date.now()}).then(function(){return d.delete();}).then(function(){return '';});});
+  }).catch(function(e){if(e!=='stop'&&!(e&&e.code==='auth/popup-closed-by-user'))line('r3','Stopped: '+((e&&e.code)||e.message||e),'bad'); $('b3').disabled=false;});
+};
+
+/* ---- 4 another Google account */
+$('b4').onclick=function(){
+  $('b4').disabled=true; var O=app('lc-o1',CLASS);
+  signIn(O).then(function(r){
+    if(EMAIL&&lc(r.user.email)===lc(EMAIL)){line('r4','That is the teacher account. Use a different Google account for this step.','wait'); $('b4').disabled=false; throw 'stop';}
+    line('r4','Signed in as another person','ok',r.user.email.replace(/^(.).*(@.*)$/,'$1\u2026$2'));
+    var c=O.firestore();
+    return mustFail('r4','Class data: read the class list',function(){return c.collection('roster').limit(1).get();})
+    .then(function(){return mustFail('r4','Class data: read the scores',function(){return c.collection('gbs').limit(1).get();});})
+    .then(function(){return mustFail('r4','Class data: give a student a score',function(){return c.collection('gbs').doc('__probe').set({s:{x:100}});},function(){return c.collection('gbs').doc('__probe').delete();});})
+    .then(function(){return mustFail('r4','Class data: add stamps',function(){return c.collection('awd').doc('__probe').set({e:{x:{pts:99}}});},function(){return c.collection('awd').doc('__probe').delete();});})
+    .then(function(){return mustFail('r4','Class data: add a student',function(){return c.collection('roster').doc('__probe').set({name:'Fake, Student'});},function(){return c.collection('roster').doc('__probe').delete();});})
+    .then(function(){$('b4b').disabled=false;});
+  }).catch(function(e){if(e!=='stop'&&!(e&&e.code==='auth/popup-closed-by-user'))line('r4','Stopped: '+((e&&e.code)||e.message||e),'bad'); $('b4').disabled=false;});
+};
+$('b4b').onclick=function(){
+  $('b4b').disabled=true; var O=app('lc-o2',PUB);
+  signIn(O).then(function(r){
+    if(EMAIL&&lc(r.user.email)===lc(EMAIL)){line('r4','That is the teacher account. Use a different Google account.','wait'); $('b4b').disabled=false; throw 'stop';}
+    var p=O.firestore(), uid=r.user.uid;
+    return mustWork('r4','Students\u2019 page: read the published data',function(){return p.collection('pub').doc('manifest').get().then(function(){return '';});})
+    .then(function(){return mustFail('r4','Students\u2019 page: change the published data',function(){return p.collection('pub').doc('__probe').set({j:'{"forged":true}'});},function(){return p.collection('pub').doc('__probe').delete();});})
+    .then(function(){return mustFail('r4','Help inbox: read other teachers\u2019 messages',function(){return p.collection('help').limit(1).get();});})
+    .then(function(){return mustFail('r4','Help inbox: send a message in someone else\u2019s name',function(){return p.collection('help').doc('__probe').set({uid:'someone-else',email:'x@example.com',name:'x',school:'x',cat:'q',text:'x',at:1,from:'t',v:'x',dev:'x',hasImg:false});},function(){return p.collection('help').doc('__probe').delete();});})
+    .then(function(){return mustFail('r4','Help inbox: change its settings',function(){return p.collection('helpmeta').doc('__probe').set({a:1});},function(){return p.collection('helpmeta').doc('__probe').delete();});});
+  }).catch(function(e){if(e!=='stop'&&!(e&&e.code==='auth/popup-closed-by-user'))line('r4','Stopped: '+((e&&e.code)||e.message||e),'bad'); $('b4b').disabled=false;});
+};
+$('copy').onclick=function(){var t=$('out'); t.select(); try{navigator.clipboard.writeText(t.value);}catch(e){document.execCommand('copy');} $('copy').textContent='Copied';};
+})();
+</script>
+</body>
+</html>
