@@ -1,7 +1,7 @@
 /* Insinya service worker: lets admin.html open without signal. Upload this file next to admin.html.
    Copyright (C) 2026 Ryan Greg. Free software under the GNU AGPL v3 or later (SPDX: AGPL-3.0-or-later).
    Source code: https://github.com/insinya/insinya */
-var CACHE='stamp-admin-v88';
+var CACHE='stamp-admin-v91';
 var FONTS=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 var LIBS=[
  'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
@@ -22,7 +22,7 @@ self.addEventListener('install',function(e){
 });
 self.addEventListener('activate',function(e){
   e.waitUntil(caches.keys().then(function(ks){
-    return Promise.all(ks.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));
+    return Promise.all(ks.filter(function(k){return k!==CACHE&&k.indexOf('stamp-admin-')===0;}).map(function(k){return caches.delete(k);}));
   }).then(function(){return self.clients.claim();}));
 });
 self.addEventListener('fetch',function(e){
