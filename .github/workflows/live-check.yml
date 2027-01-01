@@ -1,0 +1,33 @@
+# For the insinya/class repository (your class app). After each upload of the app, and every Monday morning, it checks
+# the live page your students open: it loads, it shows the version just uploaded, the app and its offline copy agree,
+# every outside file still loads, and the pages open in Chrome without a script error. The check itself comes from
+# the public insinya/insinya repository (tests/live-check.js), so there is one copy to keep up to date.
+# It only reads public pages: it never signs in or touches class data.
+name: Live site
+
+on:
+  push:
+    branches: [main]
+    paths: [admin.html, index.html, sw.js, version.txt]
+  schedule:
+    - cron: '52 20 * * 0'   # Mondays 04:52 in the Philippines
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Your class app (insinya.github.io/class)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { repository: insinya/insinya, path: kit, sparse-checkout: tests/live-check.js, sparse-checkout-cone-mode: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Chrome, for the browser check
+        run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node kit/tests/live-check.js https://insinya.github.io/class/ ${{ github.event_name == 'push' && '--expect version.txt' || '' }}
+        env: { NODE_PATH: /tmp/pw/node_modules }
